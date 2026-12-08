@@ -1,0 +1,84 @@
+
+name: Build Fischer Cheats
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  stockfish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: |
+          unzip -q FischerCheats-starter-1.zip -d project
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar Android NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Compilar Stockfish
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish
+          cd /tmp/Stockfish/src
+          export PATH="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          make net
+          make -j2 build ARCH=armv8 COMP=ndk
+          mkdir -p "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/arm64-v8a"
+          cp stockfish "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/arm64-v8a/stockfish"
+          make clean
+          make -j2 build ARCH=armv7 COMP=ndk
+          mkdir -p "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/armeabi-v7a"
+          cp stockfish "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/armeabi-v7a/stockfish"
+          cp ../Copying.txt "$GITHUB_WORKSPACE/project/FischerCheats/STOCKFISH-GPLv3.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stockfish-engine-binaries
+          path: |
+            project/FischerCheats/app/src/main/assets/engine/
+            project/FischerCheats/STOCKFISH-GPLv3.txt
+
+  build:
+    needs: stockfish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: |
+          unzip -q FischerCheats-starter-1.zip -d project
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: stockfish-engine-binaries
+          path: project/FischerCheats/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Gerar APK
+        run: gradle --no-daemon -p project/FischerCheats assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fischer-Cheats-debug
+          path: project/FischerCheats/app/build/outputs/apk/debug/app-debug.apk
