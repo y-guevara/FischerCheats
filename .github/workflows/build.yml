@@ -14,7 +14,7 @@ jobs:
 
       - name: Extrair projeto
         run: |
-          unzip -q FischerCheats-starter-1.zip -d project
+          unzip -q FischerCheats-v0.2-source.zip -d project
 
       - uses: actions/setup-java@v4
         with:
@@ -57,7 +57,7 @@ jobs:
 
       - name: Extrair projeto
         run: |
-          unzip -q FischerCheats-starter-1.zip -d project
+          unzip -q FischerCheats-v0.2-source.zip -d project
 
       - uses: actions/download-artifact@v4
         with:
