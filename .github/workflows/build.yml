@@ -35,23 +35,22 @@ jobs:
           test -f project/FischerCheats/settings.gradle.kts
           test -f project/FischerCheats/app/build.gradle.kts
 
-      - name: Build Stockfish for ARM
+      - name: Build Stockfish for ARM64
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish
+          git clone --depth 1 --branch sf_16.1 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish
           cd /tmp/Stockfish/src
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
           make net
           make -j2 build ARCH=armv8 COMP=ndk
-          mkdir -p "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/arm64-v8a"
-          cp stockfish "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/arm64-v8a/stockfish"
-          make clean
-          make -j2 build ARCH=armv7 COMP=ndk
-          mkdir -p "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/armeabi-v7a"
-          cp stockfish "$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/assets/engine/armeabi-v7a/stockfish"
+          llvm-strip stockfish
+          LIBDIR="$GITHUB_WORKSPACE/project/FischerCheats/app/src/main/jniLibs/arm64-v8a"
+          mkdir -p "$LIBDIR"
+          cp stockfish "$LIBDIR/libstockfish.so"
           cp ../Copying.txt "$GITHUB_WORKSPACE/project/FischerCheats/STOCKFISH-GPLv3.txt"
+          ls -l "$LIBDIR"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
